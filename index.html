@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sınav çakışma kontrolü</title>
+<meta name="claude:search" content="Bölüm sınav koordinatörlerinin dekanlık formatındaki Word veya PDF sınav programlarını yükleyip takip ettikleri bölümlerle derslik, öğretim elemanı, gözetmen ve ÇAP öğrencisi çakışmalarını kontrol ettiği ortak bir araç. Gün gün zaman çizelgesi, kırmızı ve sarı uyarılar, bölüm eşleştirme ayarları içerir. Sınav takvimi denetleyicisi, çakışma raporu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6168,#9aa7ab);
+--rule:light-dark(#dde1e4,#25343a);--soft:light-dark(#f3f6f7,#132024);--teal:light-dark(#0b5d63,#3fb3ba);--band:#0b5d63;
+--red:light-dark(#c62828,#ff6b6b);--redbg:light-dark(#fdecec,#3a1618);--yel:light-dark(#b26a00,#ffc857);--yelbg:light-dark(#fff4dc,#3a2c10);
+--grn:light-dark(#1e7d3a,#5fd08a);--grnbg:light-dark(#e6f4ea,#12301e);--gry:light-dark(#8a9399,#6c7a7f);--other:light-dark(#d6dde0,#2b3b41)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4.4vw,44px)}h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+h3{font-size:17px;margin:0 0 8px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff;padding:22px 0 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header p{margin:6px 0 0;color:#cfe7e8;font-size:15px}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.who b{font-weight:600}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{color:#d8eeef;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:500;white-space:nowrap}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:26px 0 60px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+button.lite{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;min-height:36px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+input,select{font:inherit;font-size:16px;min-height:40px;padding:6px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+.banner{padding:10px 14px;border-radius:8px;background:var(--yelbg);margin-bottom:18px;font-size:15px}
+.banner.err{background:var(--redbg)}
+.hidden{display:none!important}
+/* özet */
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin:18px 0 22px}
+.sum div{padding:14px 16px 14px 0}
+.sum b{display:block;font-family:"Libre Caslon Text",serif;font-size:40px;font-weight:400;line-height:1.1}
+.sum .r b{color:var(--red)}.sum .y b{color:var(--yel)}.sum .g b{color:var(--grn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:14px;border:1px solid var(--rule)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--gry);flex:none}
+.chip.ok i{background:var(--grn)}.chip.no{opacity:.75}
+button.chip{min-height:36px;cursor:pointer}
+button.chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* zaman çizelgesi */
+.days{display:grid;gap:18px}
+.day h3{display:flex;gap:10px;align-items:baseline}
+.day h3 span{font-weight:400;color:var(--mute);font-size:14px}
+.trk{display:grid;grid-template-columns:110px minmax(0,1fr);gap:0 10px;align-items:center}
+.lbl{font-size:13px;color:var(--mute);text-align:right;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl.me{color:var(--ink);font-weight:600}
+.lane{position:relative;border-left:1px solid var(--rule);background:repeating-linear-gradient(90deg,transparent 0 calc(var(--hw) - 1px),var(--rule) calc(var(--hw) - 1px) var(--hw));}
+.blk{position:absolute;top:3px;bottom:3px;border-radius:5px;font-size:12px;line-height:1.2;padding:3px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border:0;min-height:0;color:var(--ink);text-align:left;font-weight:500}
+.blk.mine{background:var(--grnbg);box-shadow:inset 0 0 0 1px var(--grn)}
+.blk.other{background:var(--other)}
+.blk.sari{background:var(--yelbg);box-shadow:inset 0 0 0 2px var(--yel)}
+.blk.kirmizi{background:var(--redbg);box-shadow:inset 0 0 0 2px var(--red)}
+.blk.sel{outline:3px solid var(--teal);outline-offset:1px}
+.axis{position:relative;height:18px;font-size:12px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%)}
+/* uyarılar */
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;margin-top:26px}
+summary{cursor:pointer;min-height:32px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.iss{border-top:1px solid var(--rule);padding:14px 0}
+.iss .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.kirmizi{background:var(--red);color:#fff}.pill.sari{background:var(--yel);color:#1a1300}.pill.yesil{background:var(--grn);color:#fff}.pill.gri{background:var(--gry);color:#fff}
+.iss p{margin:4px 0;font-size:15px;color:var(--mute)}
+.ex{font-size:14px;display:grid;gap:2px;margin-top:6px}
+.ex div{padding-left:10px;border-left:2px solid var(--rule)}
+.ok{padding:18px;border-radius:8px;background:var(--grnbg);color:var(--ink)}
+.cap{border-top:1px solid var(--rule);padding:10px 0}
+.cap b{font-weight:600}
+.cc{display:inline-block;margin:4px 4px 0 0;padding:3px 8px;border-radius:6px;font-size:13px;background:var(--grnbg)}
+.cc.kirmizi{background:var(--red);color:#fff}.cc.sari{background:var(--yelbg);box-shadow:inset 0 0 0 1px var(--yel)}.cc.gri{background:var(--soft);color:var(--mute)}
+/* tablolar */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:6px}
+td{border-bottom:1px solid var(--rule);padding:4px 6px;vertical-align:top}
+td input{min-height:34px;font-size:14px;padding:4px 6px}
+.drop{border:2px dashed var(--rule);border-radius:10px;padding:26px;text-align:center;background:var(--soft)}
+.drop.on{border-color:var(--teal)}
+.card{border-top:2px solid var(--ink);padding-top:16px;margin-bottom:40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;z-index:9;max-width:90vw}
+dialog{border:0;border-radius:12px;padding:24px;max-width:440px;width:92vw;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.trk{grid-template-columns:64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Sınav çakışma kontrolü</h1>
+        <p id="donemTxt">Mühendislik Fakültesi · bölümler arası sınav programı denetimi</p>
+      </div>
+      <div class="who" id="who"><span class="muted" style="color:#cfe7e8">Bağlanıyor…</span></div>
+    </div>
+    <nav>
+      <a href="#kontrol" data-v="kontrol">Çakışma raporu</a>
+      <a href="#yukle" data-v="yukle">Programımı yükle</a>
+      <a href="#bolumler" data-v="bolumler">Bölümler ve eşleşmeler</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div id="modeBanner" class="banner hidden"></div>
+
+  <section id="v-kontrol">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <label for="viewDept" class="muted">Bölüm</label>
+        <select id="viewDept" style="width:auto"></select>
+        <label for="scope" class="muted">Kapsam</label>
+        <select id="scope" style="width:auto">
+          <option value="takip">Takip ettiği bölümler</option>
+          <option value="all">Tüm bölümler</option>
+        </select>
+      </div>
+      <button id="copyRep">Raporu kopyala</button>
+    </div>
+    <div id="sumBox"></div>
+    <div id="watchChips" class="chips"></div>
+    <div id="emptyMine" class="banner hidden"></div>
+    <div class="cols">
+      <div>
+        <h2>Uyarılar</h2>
+        <div id="filterNote" class="row hidden" style="margin-bottom:8px"><span class="muted" id="filterTxt"></span><button id="clearFilter">Tümünü göster</button></div>
+        <div id="issues"></div>
+      </div>
+      <div>
+        <h2>ÇAP öğrencileri</h2>
+        <p class="muted" style="margin-top:-6px">Her dersin tarihi yüklenmiş programlardan alınır; o bölüm programını henüz yüklemediyse ÇAP listesindeki tarih kullanılır (60 dk varsayılır).</p>
+        <div id="capList"></div>
+      </div>
+    </div>
+    <h2 style="margin-top:40px">Gün gün sınavlar</h2>
+    <p class="muted" style="margin-top:-6px">Kendi bölümünüzün sınavları yeşil, takip ettiğiniz bölümlerinki gri. Çakışan sınav kırmızı, dikkat isteyen sarı çerçevelidir. Bir sınava tıklayınca ilgili uyarılar süzülür.</p>
+    <div id="days" class="days"></div>
+  </section>
+
+  <section id="v-yukle" class="hidden">
+    <div class="card">
+      <h2>Sınav programı</h2>
+      <p class="muted" style="margin-top:-6px">Dekanlık formatındaki Word (.docx) ya da PDF dosyasını bırakın. Sütunlar: Dersin Kodu ve Adı, Sorumlu Öğretim Elemanı, Öğr. Say, Sınav Tarihi, Sınav Saati, Sınav Süresi, Sınav Yeri ve Kapasitesi, Görevli Gözetmen. Kaydetmeden önce okunanları kontrol edebilirsiniz.</p>
+      <div id="curProg" class="muted" style="margin:10px 0"></div>
+      <label class="drop" id="dropProg" style="display:block">
+        <input type="file" id="fileProg" accept=".docx,.pdf" class="hidden">
+        <b>Dosya seçin ya da buraya sürükleyin</b><br><span class="muted">.docx veya .pdf</span>
+      </label>
+      <div id="progPrev" class="hidden" style="margin-top:18px">
+        <div id="progNotes"></div>
+        <div class="scroll"><table id="progTbl"></table></div>
+        <div class="row" style="margin-top:12px">
+          <button class="pri" id="saveProg">Programı kaydet</button>
+          <button id="addExam">Satır ekle</button>
+          <button id="cancelProg">Vazgeç</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px"><button id="delProg" class="hidden">Kayıtlı programı sil</button></div>
+    </div>
+
+    <div class="card">
+      <h2>ÇAP öğrenci listesi</h2>
+      <p class="muted" style="margin-top:-6px">Bölümünüzün ÇAP öğrencilerini ve aldıkları dersleri girin. "Ad Soyad (Bölüm A ve Bölüm B)" başlığı ve altında iki sütunlu ders tablosu olan Word listesini yükleyebilir ya da satır satır yazabilirsiniz. Ders kodu yoksa ders adıyla eşleştirilir.</p>
+      <label class="drop" id="dropCap" style="display:block">
+        <input type="file" id="fileCap" accept=".docx" class="hidden">
+        <b>ÇAP listesini (.docx) seçin ya da sürükleyin</b>
+      </label>
+      <div class="scroll" style="margin-top:14px"><table id="capTbl" class="stack"></table></div>
+      <div class="row" style="margin-top:12px">
+        <button class="pri" id="saveCap">ÇAP listesini kaydet</button>
+        <button id="addCap">Satır ekle</button>
+        <span id="capState" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-bolumler" class="hidden">
+    <h2>Bölümler ve takip eşleşmeleri</h2>
+    <p class="muted" style="margin-top:-6px">Her bölüm kendi listesini seçer: örneğin Bilgisayar Müh. beş bölüme, Makine Müh. iki bölüme bakabilir. Eşleşme tek yönlüdür. Kutucuğa basınca hemen kaydedilir.</p>
+    <div class="row" style="margin:14px 0 20px">
+      <label for="donemIn" class="muted">Dönem</label>
+      <input id="donemIn" style="max-width:280px" placeholder="2026-2027 Güz Final">
+      <button id="saveDonem">Dönemi değiştir</button>
+    </div>
+    <div id="deptEmpty" class="banner hidden">Henüz bölüm tanımlı değil. <button id="seedDepts">Fakülte bölümlerini ekle</button></div>
+    <div class="scroll"><table id="deptTbl" class="stack"></table></div>
+    <h3 style="margin-top:28px">Bölüm ekle</h3>
+    <div class="row">
+      <input id="newAd" placeholder="Bölüm adı (ör. Harita Mühendisliği)" style="max-width:320px">
+      <input id="newKisa" placeholder="Kısa ad (ör. Harita Müh.)" style="max-width:220px">
+      <button id="addDept">Ekle</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgDept">
+  <h2>Hoş geldiniz</h2>
+  <p>Hangi bölümün sınav koordinatörüsünüz? Programınız bu bölüm adına kaydedilir, rapor bu bölüme göre hazırlanır.</p>
+  <select id="dlgSel"></select>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="pri" id="dlgOk">Devam</button></div>
+</dialog>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="jszip.min.js"></script>
+<script src="pdf.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
